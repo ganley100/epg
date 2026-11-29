@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: https://*.gog-statics.com https://*.steamstatic.com; style-src 'self'; script-src 'self'"
+    />
+    <title>Game Library</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">Game Library</div>
+      <nav>
+        <button data-view="gog" class="active">GOG <span class="count" id="count-gog"></span></button>
+        <button data-view="steam">Steam <span class="count" id="count-steam"></span></button>
+        <button data-view="installed">Installed <span class="count" id="count-installed"></span></button>
+        <button data-view="downloads">Downloads <span class="count" id="count-downloads"></span></button>
+        <button data-view="settings">Settings</button>
+      </nav>
+      <div class="account" id="account"></div>
+    </aside>
+
+    <main>
+      <header class="toolbar">
+        <h1 id="view-title">GOG</h1>
+        <input id="search" type="search" placeholder="Search games" />
+      </header>
+      <section id="view"></section>
+    </main>
+
+    <aside class="detail hidden" id="detail"></aside>
+
+    <script src="app.js"></script>
+  </body>
+</html>
