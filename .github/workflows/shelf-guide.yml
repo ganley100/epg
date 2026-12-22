@@ -9,7 +9,7 @@ name: Shelf guide
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 3,11,19 * * *'
+    - cron: '47 1,9,17 * * *'
   push:
     branches: [master]
     paths:
@@ -18,12 +18,23 @@ on:
 
 permissions:
   contents: write
+  actions: write # to keep the schedule switched on (see keep-going)
 
 concurrency:
   group: shelf-guide
   cancel-in-progress: false
 
 jobs:
+  # GitHub switches a schedule off after 60 days without changes to the repository. Switching the workflow on again
+  # from inside each run starts that count over, so the guide keeps updating by itself.
+  keep-going:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/shelf-guide.yml/enable"
+
   grab:
     runs-on: ubuntu-latest
     timeout-minutes: 100
@@ -61,10 +72,11 @@ jobs:
           SHELF_NAME_SITES: ${{ matrix.name_sites }}
         run: python3 shelf/make_channels.py ${{ matrix.playlist }} shelf/${{ matrix.country }}.channels.xml
 
-      - name: Grab two days of guide
+      # Three days, so a missed update or two never leaves the guide empty.
+      - name: Grab three days of guide
         run: |
           mkdir -p out
-          npm run grab --- --channels=shelf/${{ matrix.country }}.channels.xml --output=out/${{ matrix.file }}.xml --days=2 --maxConnections=10 --timeout=20000
+          npm run grab --- --channels=shelf/${{ matrix.country }}.channels.xml --output=out/${{ matrix.file }}.xml --days=3 --maxConnections=10 --timeout=20000
           test -s out/${{ matrix.file }}.xml
 
       - name: Thumbnails for every show
