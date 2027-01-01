@@ -70,6 +70,11 @@ def tmdb(title):
                 return "https://image.tmdb.org/t/p/w780" + r["backdrop_path"]
     return None
 
+def title(p):
+    """A show's title; empty when the listing has none (it then keeps the picture it has)."""
+    m = re.search(r"<title(?:\s[^>]*)?(?<!/)>(.*?)</title>", p, re.S)
+    return html.unescape(html.unescape(m.group(1))).strip() if m else ""
+
 xml = open(guide, encoding="utf-8").read()
 prog_re = re.compile(r"<programme [^>]*>.*?</programme>", re.S)
 need = {}
@@ -77,7 +82,7 @@ for m in prog_re.finditer(xml):
     p = m.group(0)
     icon = re.search(r'<icon src="([^"]*)"', p)
     if icon and is_wide(icon.group(1)): continue
-    t = html.unescape(html.unescape(re.search(r"<title[^>]*>(.*?)</title>", p, re.S).group(1))).strip()
+    t = title(p)
     if t and not JUNK.match(t): need[t] = need.get(t, 0) + 1
 
 asked = 0
@@ -93,7 +98,7 @@ def fix(m):
     p = m.group(0)
     icon = re.search(r'<icon src="([^"]*)"', p)
     if icon and is_wide(icon.group(1)): return p
-    t = html.unescape(html.unescape(re.search(r"<title[^>]*>(.*?)</title>", p, re.S).group(1))).strip()
+    t = title(p)
     u = cache.get(t)
     if not u: return p
     found += 1

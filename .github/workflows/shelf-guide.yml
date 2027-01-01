@@ -114,19 +114,25 @@ jobs:
           path: out
           merge-multiple: true
 
-      # A country whose grab failed keeps its last published guide.
+      # A country whose grab failed keeps its last published guide. If that one can't be fetched, nothing is published:
+      # the branch is replaced as a whole, so going on would lose the guide. Only a file that isn't there (404) is left out.
       - name: Keep guides that weren't rebuilt
         run: |
-          cd out
+          mkdir -p out && cd out
+          keep() {
+            [ -s "$1" ] && return 0
+            code=$(curl -sSL --retry 6 --retry-delay 10 --retry-all-errors -o "$1.part" -w '%{http_code}' "https://raw.githubusercontent.com/${{ github.repository }}/shelf-guide/$1") || code="$code, curl failed"
+            if [ "$code" = 200 ] && [ -s "$1.part" ]; then mv "$1.part" "$1"; echo "kept $1"; return 0; fi
+            rm -f "$1.part"
+            if [ "$code" = 404 ]; then echo "$1 isn't published yet"; return 0; fi
+            echo "::error::couldn't fetch the last $1 ($code): nothing published, the guides stay as they are"; exit 1
+          }
           for f in guide guide-uk; do
-            if [ ! -s $f.xml.gz ]; then
-              curl -fsSL -o $f.xml.gz "https://raw.githubusercontent.com/${{ github.repository }}/shelf-guide/$f.xml.gz" && gunzip -k -f $f.xml.gz || true
-            fi
+            keep $f.xml.gz
+            if [ ! -s $f.xml ] && [ -s $f.xml.gz ]; then gunzip -k -f $f.xml.gz; fi
           done
-          for c in us uk; do
-            [ -s gracenote-$c.json ] || curl -fsSL -o gracenote-$c.json "https://raw.githubusercontent.com/${{ github.repository }}/shelf-guide/gracenote-$c.json" || true
-            [ -s thumbs-$c.json ] || curl -fsSL -o thumbs-$c.json "https://raw.githubusercontent.com/${{ github.repository }}/shelf-guide/thumbs-$c.json" || true
-          done
+          for c in us uk; do keep gracenote-$c.json; keep thumbs-$c.json; done
+          [ -s guide.xml.gz ] || [ -s guide-uk.xml.gz ] || { echo "::error::no guide at all"; exit 1; }
           ls -la
 
       - name: Publish to the shelf-guide branch
